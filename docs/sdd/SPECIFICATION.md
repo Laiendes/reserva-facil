@@ -1,7 +1,7 @@
 # ReservaFácil — Especificação funcional do MVP
 
 **Versão:** 1.0 | **Responsável:** Laiendes Santana | **Nível SDD:** Spec First  
-**Finalidade:** base de requisitos para `/speckit-specify`. O documento descreve o que a aplicação deve realizar e por quê; detalhes de infraestrutura, esquema físico, endpoints e mecanismos de concorrência ficarão no plano técnico. As decisões de detalhamento da seção 10 devem ser confirmadas na revisão da especificação antes do plano.
+**Finalidade:** base de requisitos para `/speckit-specify`. O documento descreve o que a aplicação deve realizar e por quê; detalhes de infraestrutura, esquema físico, endpoints e mecanismos de concorrência ficarão no plano técnico. As decisões de detalhamento da seção 10 foram confirmadas por Laiendes Santana e estão registradas como aprovadas.
 
 ## 1. Contexto e objetivo
 
@@ -16,7 +16,7 @@ O MVP é uma API para uma única organização. A demonstração será feita por
 | Cadastrar conta comum / autenticar | Sim | — | — |
 | Identificar a própria conta / sair | Não | Sim | Sim |
 | Listar espaços e consultar detalhes | Não | Sim (ativos) | Sim (todos) |
-| Consultar disponibilidade | Não | Sim (ativos) | Sim (ativos) |
+| Consultar disponibilidade | Não | Sim (ativos) | Sim (ativos; espaço inativo resulta em conflito, ver seção 10.2) |
 | Cadastrar, editar, ativar ou desativar espaços | Não | Não | Sim |
 | Criar reserva | Não | Sim | Sim |
 | Listar e consultar próprias reservas | Não | Sim | Sim |
@@ -75,17 +75,17 @@ Como administrador, quero cadastrar, editar e controlar o status dos espaços, p
 Como usuário, quero encontrar espaços para decidir qual reservar.
 
 - **CA-04.1:** Usuário comum lista espaços ativos e consulta detalhes de um espaço ativo; administrador consegue listar e consultar também os inativos.
-- **CA-04.2:** Espaço inexistente ou inativo não acessível ao usuário comum não retorna detalhes.
+- **CA-04.2:** Espaço inexistente ou inativo não acessível ao usuário comum não retorna detalhes; a consulta individual é sinalizada como recurso inexistente (decisão 7 da seção 10.2).
 - **CA-04.3:** A consulta inclui nome, descrição, capacidade, horário de funcionamento e estado, sem dados pessoais de reservas.
 
 ### US-05 — Consultar disponibilidade
 
 Como usuário, quero visualizar os horários ocupados e livres de um espaço para escolher um período válido.
 
-- **CA-05.1:** Ao informar espaço ativo e data de hoje ou futura, recebo o horário de funcionamento e os intervalos ocupados e livres, ordenados cronologicamente. Intervalos livres são calculados sem sobreposição e excluem tempo passado quando a data é hoje.
+- **CA-05.1:** Ao informar espaço ativo e data de hoje ou futura, recebo o horário de funcionamento e os intervalos ocupados e livres, ordenados cronologicamente. Intervalos livres são calculados sem sobreposição e excluem tempo passado quando a data é hoje. Nesse caso, o primeiro horário livre é o instante atual arredondado para cima até o próximo minuto inteiro, respeitando as demais reservas e o funcionamento do espaço: às 10:15:30, o primeiro horário livre possível é 10:16:00; às 10:15:00 exatos, não há arredondamento e o primeiro horário livre possível é 10:15:00.
 - **CA-05.2:** Reservas confirmadas do espaço ocupam seus intervalos; reservas canceladas e reservas de outros espaços não ocupam.
 - **CA-05.3:** Em dia sem reservas, o período de funcionamento ainda não passado é livre; quando não há período livre, devolver lista vazia.
-- **CA-05.4:** Data ausente, inválida ou passada deve ser rejeitada. Espaço inexistente/inativo é indisponível para consulta. Não revelar nomes de outros responsáveis.
+- **CA-05.4:** Data ausente, inválida ou passada deve ser rejeitada. Espaço inexistente/inativo é indisponível para consulta, para qualquer perfil, inclusive administrador (decisões 5 e 7 da seção 10.2). Espaço inexistente, qualquer que seja o perfil: recurso inexistente (HTTP 404). Espaço inativo consultado por usuário comum: recurso inexistente (HTTP 404). Espaço inativo consultado por administrador: conflito de estado (HTTP 409). Não revelar nomes de outros responsáveis.
 - **CA-05.5:** A resposta é uma fotografia do momento, não uma garantia de reserva. A criação sempre revalida disponibilidade.
 
 ### US-06 — Criar reserva
@@ -104,7 +104,7 @@ Como usuário autenticado, quero reservar um espaço por um intervalo válido.
 
 Como usuário, quero acompanhar reservas realizadas anteriormente.
 
-- **CA-07.1:** A listagem paginada inclui exclusivamente minhas reservas confirmadas e canceladas, futuras e passadas.
+- **CA-07.1:** A listagem paginada inclui exclusivamente minhas reservas confirmadas e canceladas, futuras e passadas. Isso vale também para administrador: a consulta geral é exclusiva da listagem administrativa (US-09).
 - **CA-07.2:** Posso consultar detalhes de uma reserva minha, inclusive cancelada.
 - **CA-07.3:** Não consigo consultar a reserva de outro responsável pela consulta individual pessoal (administração possui apenas sua listagem autorizada).
 - **CA-07.4:** Listagem vazia é uma resposta válida; reserva inexistente é sinalizada.
@@ -202,9 +202,11 @@ Não inventar requisitos ou testes para itens fora do escopo.
 
 O MVP está pronto quando US-01 a US-09 e seus critérios foram atendidos, não há sobreposição de reservas confirmadas no mesmo espaço, as permissões foram validadas, todos os testes aprovados passam, a documentação interativa permite executar o fluxo completo e Laiendes aprovou a entrega.
 
-## 10. Decisões de detalhamento a validar antes de planejar
+## 10. Decisões de detalhamento aprovadas
 
-Para tornar o esboço verificável sem abrir novos módulos, esta versão assume:
+**Status:** aprovadas por Laiendes Santana. Se houver mudança futura, alterar primeiro este documento e refletir nos artefatos derivados. Esta seção não define decisões de implementação; essas pertencem ao plano técnico.
+
+### 10.1. Decisões da versão original (confirmadas)
 
 1. Fuso único America/Fortaleza; dias locais e funcionamento igual todos os dias da semana; horários em precisão de minuto, sem duração mínima além de 1 minuto.
 2. Cadastro de nome, e-mail case-insensitive e senha com no mínimo 8 caracteres (confirmação de senha na entrada); descrição de espaço opcional. Não exigir telefone.
@@ -214,4 +216,22 @@ Para tornar o esboço verificável sem abrir novos módulos, esta versão assume
 6. Filtros administrativos: datas inicial/final inclusivas em calendário local, convertidas em intervalo até início do dia posterior à data final; reservas que intersectam esse período entram no resultado. Cada filtro é opcional; para filtrar período, os dois limites devem ser informados.
 7. Conflitos de reserva e de estado são diferenciados de dados de entrada inválidos no contrato da API. Usuário comum vê apenas espaços ativos; demais reservas são privadas. A listagem administrativa identifica responsáveis sem segredos.
 
-Essas decisões foram propostas para fechar lacunas do esboço aprovado. Laiendes deve validá-las antes do plano; se discordar, alterar primeiro esta especificação e reexecutar a etapa de especificação. Não presumir requisitos adicionais.
+### 10.2. Decisões complementares aprovadas
+
+1. **Seção 10.1:** todas as decisões acima estão confirmadas.
+2. **Senha:** mínimo de 8 caracteres, sem regras adicionais de complexidade neste MVP.
+3. **Instante atual e precisão:** as reservas têm precisão de minuto, mas a validação de "início não passado" (RN-03) considera o instante atual real. Na consulta de disponibilidade de hoje, o primeiro horário livre é arredondado para o próximo minuto inteiro quando necessário (às 10:15:30, a partir de 10:16:00; às 10:15:00 exatos, sem arredondamento).
+4. **Offsets:** são aceitos offsets válidos na entrada. Os instantes são normalizados para America/Fortaleza ao aplicar as regras de calendário (mesmo dia local, RN-11) e de funcionamento (RN-05).
+5. **Disponibilidade de espaço inativo:** nenhum usuário, inclusive administrador, consulta a disponibilidade de espaços inativos.
+6. **Reservas pessoais:** a listagem e a consulta pessoais (US-07) retornam apenas reservas do usuário autenticado, inclusive quando ele é administrador. A consulta geral é exclusiva da listagem administrativa (US-09).
+7. **Respostas de recurso inexistente ou inativo:**
+   - Consulta individual (detalhes) de espaço inexistente ou inativo por usuário comum: recurso inexistente (HTTP 404).
+   - Consulta de disponibilidade de espaço inexistente, independentemente do perfil: recurso inexistente (HTTP 404).
+   - Consulta de disponibilidade de espaço inativo por usuário comum: recurso inexistente (HTTP 404).
+   - Consulta de disponibilidade de espaço inativo por administrador: conflito de estado (HTTP 409).
+8. **Alteração de funcionamento (CA-03.6):** considera as reservas confirmadas futuras e em andamento.
+9. **Concorrência:** a estratégia técnica de proteção é definida e justificada no plano (`/speckit-plan`), não nesta especificação.
+10. **Endpoints:** os endpoints sugeridos no README podem ser ajustados durante o plano técnico, mediante justificativa e aprovação.
+11. **Espaços:** o gerenciamento não inclui exclusão definitiva (já listada como fora do escopo na seção 8).
+
+Não presumir requisitos adicionais.

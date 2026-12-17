@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+/vendor/
+/node_modules/
+/storage/logs/
+.phpunit.result.cache
+/.idea/
+/.vscode/
+*:Zone.Identifier
+.claude/settings.local.json

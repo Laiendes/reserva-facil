@@ -9,3 +9,29 @@
 /.vscode/
 *:Zone.Identifier
 .claude/settings.local.json
+
+# Entradas do esqueleto Laravel (mescladas na T012)
+*.log
+.DS_Store
+.env.backup
+.env.production
+.phpactor.json
+/.codex
+/.cursor/
+/.nova
+/.phpunit.cache
+/.zed
+/auth.json
+/public/build
+/public/fonts-manifest.dev.json
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+_ide_helper.php
+Homestead.json
+Homestead.yaml
+Thumbs.db
+
+# Documentação OpenAPI gerada (recriada localmente e na CI); o contrato aprovado fica em specs/001-reserva-facil-mvp/contracts/openapi.yaml
+/storage/api-docs/

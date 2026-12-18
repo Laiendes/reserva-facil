@@ -1,0 +1,457 @@
+openapi: 3.0.3
+info:
+  title: ReservaFácil API
+  version: 1.0.0-mvp
+  description: >
+    Contrato proposto para revisão (plano técnico). A documentação final é gerada
+    pela implementação (L5-Swagger) e deve ser equivalente. Instantes: ISO 8601 com
+    offset explícito (exemplo -03:00); entrada com segundos diferentes de zero é rejeitada.
+    Todos os valores de exemplo são fictícios.
+servers:
+  - url: http://localhost/api
+security:
+  - bearerAuth: []
+tags:
+  - name: Auth
+    description: "US-01, US-02"
+  - name: Spaces
+    description: "US-03, US-04"
+  - name: Availability
+    description: "US-05"
+  - name: Reservations
+    description: "US-06, US-07, US-08"
+  - name: Admin
+    description: "US-09"
+paths:
+  /register:
+    post:
+      tags: [Auth]
+      summary: Cadastrar conta comum (US-01)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses:
+        '201':
+          description: Conta comum criada (CA-01.1)
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/User' } } }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /login:
+    post:
+      tags: [Auth]
+      summary: Autenticar (US-02)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Token Bearer emitido (CA-02.1)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginResponse' }
+        '401':
+          description: Credenciais inválidas, mensagem genérica (CA-02.2)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { message: Credenciais inválidas., code: invalid_credentials }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyAttempts' }
+  /me:
+    get:
+      tags: [Auth]
+      summary: Identificar a própria conta (CA-02.3)
+      responses:
+        '200':
+          description: Conta autenticada
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/User' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /logout:
+    post:
+      tags: [Auth]
+      summary: Encerrar a sessão corrente (CA-02.4)
+      responses:
+        '204': { description: Token corrente revogado; outras sessões preservadas }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /spaces:
+    get:
+      tags: [Spaces]
+      summary: Listar espaços (usuário comum vê apenas ativos; admin vê todos) (CA-04.1)
+      responses:
+        '200':
+          description: Lista de espaços (sem paginação; ordenada por nome)
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Space' } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+    post:
+      tags: [Spaces]
+      summary: Cadastrar espaço — somente administrador (CA-03.1, CA-03.2, CA-03.4)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SpaceCreateRequest' }
+      responses:
+        '201':
+          description: Espaço criado (ativo)
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/Space' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /spaces/{space}:
+    parameters:
+      - { $ref: '#/components/parameters/SpaceId' }
+    get:
+      tags: [Spaces]
+      summary: Detalhar espaço (CA-04.1 a CA-04.3)
+      responses:
+        '200':
+          description: Espaço
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/Space' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404':
+          description: Inexistente, ou inativo para usuário comum (CA-04.2)
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    patch:
+      tags: [Spaces]
+      summary: Editar dados, horários e/ou status — somente administrador (CA-03.3, CA-03.5, CA-03.6)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SpaceUpdateRequest' }
+      responses:
+        '200':
+          description: Espaço atualizado
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/Space' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Novo horário deixaria reserva confirmada futura/em andamento fora do funcionamento (CA-03.6)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { message: O novo horário conflita com reservas existentes., code: space_hours_conflict }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /spaces/{space}/availability:
+    parameters:
+      - { $ref: '#/components/parameters/SpaceId' }
+      - name: date
+        in: query
+        required: true
+        description: Data local (America/Fortaleza), hoje ou futura
+        schema: { type: string, format: date, example: '2027-01-20' }
+    get:
+      tags: [Availability]
+      summary: Consultar disponibilidade (US-05)
+      responses:
+        '200':
+          description: Funcionamento, intervalos ocupados e livres, em ordem cronológica (CA-05.1 a CA-05.3)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AvailabilityResponse' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404':
+          description: Espaço inexistente (qualquer perfil) ou inativo para usuário comum (CA-05.4)
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: Espaço inativo consultado por administrador (CA-05.4)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { message: O espaço está inativo., code: space_inactive }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /reservations:
+    get:
+      tags: [Reservations]
+      summary: Listar minhas reservas, paginado — inclusive para administrador (CA-07.1, CA-07.4)
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PerPage' }
+      responses:
+        '200':
+          description: Reservas do usuário autenticado, ordenadas por início decrescente
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReservationPage' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    post:
+      tags: [Reservations]
+      summary: Criar reserva (US-06)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReservationCreateRequest' }
+      responses:
+        '201':
+          description: Reserva confirmada (CA-06.1)
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/Reservation' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '409':
+          description: Sobreposição com reserva confirmada (CA-06.4, CA-06.6) ou espaço inativo (CA-06.2)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              examples:
+                conflito: { value: { message: O espaço já está reservado neste período., code: reservation_conflict } }
+                inativo: { value: { message: O espaço está inativo., code: space_inactive } }
+        '422':
+          description: >
+            Dados inválidos: campos ausentes, offset ausente, segundos diferentes de zero,
+            início passado, fim ≤ início, dias locais diferentes, fora do funcionamento,
+            space_id inexistente, chave user_id presente (CA-06.2, CA-06.3, CA-06.7)
+          content: { application/json: { schema: { $ref: '#/components/schemas/ValidationError' } } }
+  /reservations/{reservation}:
+    parameters:
+      - { $ref: '#/components/parameters/ReservationId' }
+    get:
+      tags: [Reservations]
+      summary: Detalhar minha reserva, inclusive cancelada (CA-07.2, CA-07.3)
+      responses:
+        '200':
+          description: Reserva
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/Reservation' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /reservations/{reservation}/cancel:
+    parameters:
+      - { $ref: '#/components/parameters/ReservationId' }
+    patch:
+      tags: [Reservations]
+      summary: Cancelar minha reserva antes do início (US-08)
+      responses:
+        '200':
+          description: Reserva cancelada; registro preservado (CA-08.1)
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/Reservation' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Já cancelada, em andamento ou passada (CA-08.4)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { message: A reserva não pode ser cancelada., code: reservation_not_cancellable }
+  /admin/reservations:
+    get:
+      tags: [Admin]
+      summary: Listar todas as reservas com filtros, paginado — somente administrador (US-09)
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PerPage' }
+        - { name: space_id, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: from, in: query, description: Data local inicial (inclusiva); exige "to", schema: { type: string, format: date } }
+        - { name: to, in: query, description: Data local final (inclusiva); exige "from", schema: { type: string, format: date } }
+        - { name: status, in: query, schema: { type: string, enum: [confirmed, cancelled] } }
+      responses:
+        '200':
+          description: Reservas (inclui canceladas e de espaços inativos), com responsável identificado (CA-09.1 a CA-09.3), ordenadas por início decrescente (`starts_at DESC`) com desempate por `id DESC`
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminReservationPage' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+  parameters:
+    SpaceId: { name: space, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    ReservationId: { name: reservation, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    Page: { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 2147483647, default: 1 } }
+    PerPage: { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 15 } }
+  responses:
+    Unauthenticated:
+      description: Credencial ausente ou inválida (CA-02.5)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { message: Não autenticado., code: unauthenticated }
+    Forbidden:
+      description: Perfil ou propriedade não permitem a operação
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { message: Acesso não permitido., code: forbidden }
+    NotFound:
+      description: Recurso inexistente
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { message: Recurso não encontrado., code: not_found }
+    ValidationFailed:
+      description: Dados de entrada inválidos
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ValidationError' }
+    TooManyAttempts:
+      description: Tentativas de login excedidas
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { message: Muitas tentativas. Tente novamente mais tarde., code: too_many_attempts }
+  schemas:
+    Error:
+      type: object
+      required: [message, code]
+      properties:
+        message: { type: string }
+        code: { type: string }
+    ValidationError:
+      type: object
+      required: [message, code, errors]
+      properties:
+        message: { type: string, example: Os dados informados são inválidos. }
+        code: { type: string, example: validation_failed }
+        errors:
+          type: object
+          additionalProperties: { type: array, items: { type: string } }
+          example: { starts_at: [O início não pode estar no passado.] }
+    User:
+      type: object
+      properties:
+        id: { type: integer, example: 1 }
+        name: { type: string, example: Ana Exemplo }
+        email: { type: string, format: email, example: ana@example.test }
+        role: { type: string, enum: [user, admin] }
+    RegisterRequest:
+      type: object
+      required: [name, email, password, password_confirmation]
+      description: As chaves role e is_admin não podem estar presentes, nem com valor nulo ou vazio; a presença gera 422 (CA-01.3)
+      properties:
+        name: { type: string, maxLength: 255 }
+        email: { type: string, format: email, maxLength: 255 }
+        password: { type: string, minLength: 8, format: password }
+        password_confirmation: { type: string, format: password }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, format: password }
+    LoginResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            token: { type: string, description: Token Bearer; mostrado somente nesta resposta }
+            token_type: { type: string, example: Bearer }
+            user: { $ref: '#/components/schemas/User' }
+    Space:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string, example: Sala Aurora }
+        description: { type: string, nullable: true }
+        capacity: { type: integer, minimum: 1, example: 8 }
+        opening_time: { type: string, example: '08:00', description: HH:MM local }
+        closing_time: { type: string, example: '18:00', description: HH:MM local }
+        is_active: { type: boolean }
+    SpaceCreateRequest:
+      type: object
+      required: [name, capacity, opening_time, closing_time]
+      properties:
+        name: { type: string, maxLength: 255 }
+        description: { type: string, nullable: true }
+        capacity: { type: integer, minimum: 1 }
+        opening_time: { type: string, example: '08:00' }
+        closing_time: { type: string, example: '18:00', description: Posterior a opening_time }
+    SpaceUpdateRequest:
+      type: object
+      description: Todos os campos são opcionais (atualização parcial)
+      properties:
+        name: { type: string, maxLength: 255 }
+        description: { type: string, nullable: true }
+        capacity: { type: integer, minimum: 1 }
+        opening_time: { type: string, example: '08:00' }
+        closing_time: { type: string, example: '18:00' }
+        is_active: { type: boolean }
+    Interval:
+      type: object
+      properties:
+        starts_at: { type: string, format: date-time, example: '2027-01-20T10:00:00-03:00' }
+        ends_at: { type: string, format: date-time, example: '2027-01-20T11:00:00-03:00' }
+    AvailabilityResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            space_id: { type: integer }
+            date: { type: string, format: date }
+            timezone: { type: string, example: America/Fortaleza }
+            opening_time: { type: string, example: '08:00' }
+            closing_time: { type: string, example: '18:00' }
+            occupied: { type: array, items: { $ref: '#/components/schemas/Interval' } }
+            free: { type: array, items: { $ref: '#/components/schemas/Interval' } }
+    ReservationCreateRequest:
+      type: object
+      required: [space_id, starts_at, ends_at]
+      description: A chave user_id não pode estar presente, nem com valor nulo ou vazio (422); o responsável é sempre o usuário autenticado (CA-06.7)
+      properties:
+        space_id: { type: integer }
+        starts_at: { type: string, format: date-time, example: '2027-01-20T10:00:00-03:00' }
+        ends_at: { type: string, format: date-time, example: '2027-01-20T11:00:00-03:00' }
+    Reservation:
+      type: object
+      properties:
+        id: { type: integer }
+        space: { type: object, properties: { id: { type: integer }, name: { type: string } } }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+        status: { type: string, enum: [confirmed, cancelled] }
+        created_at: { type: string, format: date-time }
+        cancelled_at: { type: string, format: date-time, nullable: true }
+    AdminReservation:
+      allOf:
+        - $ref: '#/components/schemas/Reservation'
+        - type: object
+          properties:
+            user:
+              type: object
+              description: Responsável, sem segredos
+              properties: { id: { type: integer }, name: { type: string }, email: { type: string, format: email } }
+    PageMeta:
+      type: object
+      properties:
+        current_page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer }
+        last_page: { type: integer }
+    ReservationPage:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Reservation' } }
+        meta: { $ref: '#/components/schemas/PageMeta' }
+    AdminReservationPage:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/AdminReservation' } }
+        meta: { $ref: '#/components/schemas/PageMeta' }

@@ -1,0 +1,90 @@
+name: CI
+
+# Plano R12 / tasks.md T156-T157. Ordem das verificações: (1) Pint, (2) geração OpenAPI + JSON válido, (3) Pest completo.
+# A geração vem ANTES da suíte porque os testes de documentação leem storage/api-docs/api-docs.json.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    name: Pint, OpenAPI e testes (PHP 8.5, PostgreSQL 17)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        # Credenciais DESCARTÁVEIS, exclusivas deste workflow e deste contêiner efêmero (não são secrets de produção).
+        # Devem ser iguais às variáveis DB_* do job abaixo.
+        env:
+          POSTGRES_DB: reserva_facil_test
+          POSTGRES_USER: ci_reserva_facil
+          POSTGRES_PASSWORD: ci_descartavel_sem_valor
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci_reserva_facil -d reserva_facil_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    # Exportadas a TODOS os passos. Os processos filhos dos testes de concorrência recebem a conexão efetiva do processo
+    # pai (tests/Concurrency/Support/ConcurrentRunner.php), portanto herdam estes mesmos valores. O banco de testes é
+    # exatamente reserva_facil_test (guarda do TestCase).
+    env:
+      APP_ENV: testing
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: '5432'
+      DB_DATABASE: reserva_facil_test
+      DB_USERNAME: ci_reserva_facil
+      DB_PASSWORD: ci_descartavel_sem_valor
+
+    steps:
+      - name: Obter o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configurar o PHP 8.5
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.5'
+          extensions: pdo_pgsql, pgsql, mbstring, intl
+          tools: composer:v2
+          coverage: none
+
+      - name: Instalar dependências pelo composer.lock
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Preparar o .env e a APP_KEY
+        run: |
+          cp .env.example .env
+          php artisan key:generate --no-interaction
+
+      - name: "1. Laravel Pint (--test)"
+        run: ./vendor/bin/pint --test
+
+      - name: "2. Gerar a documentação OpenAPI (L5-Swagger)"
+        run: php artisan l5-swagger:generate
+
+      - name: "3. Verificar o JSON OpenAPI gerado"
+        run: |
+          php -r '
+            $caminho = "storage/api-docs/api-docs.json";
+            if (! is_file($caminho)) { fwrite(STDERR, "api-docs.json nao foi gerado\n"); exit(1); }
+            $d = json_decode(file_get_contents($caminho), true, 512, JSON_THROW_ON_ERROR);
+            if (! isset($d["openapi"], $d["paths"])) { fwrite(STDERR, "api-docs.json nao e um documento OpenAPI\n"); exit(1); }
+            $n = 0;
+            foreach ($d["paths"] as $item) { foreach ($item as $metodo => $op) { if (in_array($metodo, ["get","post","put","patch","delete"], true)) { $n++; } } }
+            if ($n !== 14) { fwrite(STDERR, "esperadas 14 operacoes documentadas, encontradas $n\n"); exit(1); }
+            echo "OpenAPI valido: $n operacoes\n";
+          '
+
+      - name: "4. Pest (Feature, Unit, Arch, Meta, Docs e Concurrency), em série"
+        run: ./vendor/bin/pest

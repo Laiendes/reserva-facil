@@ -160,3 +160,22 @@ it('aceita no Service fração composta apenas de zeros (CA-06.3)', function () 
 
     expect($reserva->exists)->toBeTrue();
 });
+
+it('o fim deve ser posterior ao início: igual ou anterior é rejeitado no campo ends_at, sem criar reserva (CA-06.3, RN-04)', function (string $inicio, string $fim) {
+    $corpo = ['space_id' => $this->espaco->id, 'starts_at' => $inicio, 'ends_at' => $fim];
+
+    $resposta = reservar($this, $this->token, $corpo)->assertStatus(422);
+
+    expect($resposta->json('errors'))->toHaveKey('ends_at')
+        ->and(Reservation::query()->count())->toBe(0);
+})->with([
+    'fim igual ao início' => ['2027-01-20T12:00:00-03:00', '2027-01-20T12:00:00-03:00'],
+    'fim um minuto antes do início' => ['2027-01-20T12:00:00-03:00', '2027-01-20T11:59:00-03:00'],
+    'fim muito antes do início' => ['2027-01-20T15:00:00-03:00', '2027-01-20T09:00:00-03:00'],
+]);
+
+it('o fim um minuto depois do início é o menor intervalo aceito (RN-04)', function () {
+    $corpo = ['space_id' => $this->espaco->id, 'starts_at' => '2027-01-20T12:00:00-03:00', 'ends_at' => '2027-01-20T12:01:00-03:00'];
+
+    reservar($this, $this->token, $corpo)->assertCreated();
+});

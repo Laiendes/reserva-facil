@@ -26,7 +26,7 @@ class RegisterRequest extends FormRequest
     public function rules(EmailNotTakenRule $emailNotTaken): array
     {
         return [
-            'name' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:255', 'not_regex:/\x00/'],
             'email' => ['bail', 'required', 'string', 'email', 'max:255', $emailNotTaken],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             // The profile can never be chosen by the client: the keys must be absent (even null/empty).

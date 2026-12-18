@@ -223,3 +223,11 @@ it('aplica o hash uma única vez: a senha original verifica contra o valor armaz
     expect(Hash::check('senha-segura-123', $armazenada))->toBeTrue()
         ->and(Hash::info($armazenada)['algoName'])->toBe('bcrypt');
 });
+
+it('rejeita nome com byte nulo interno com 422 em name, sem criar conta (CA-01.2)', function () {
+    $resposta = $this->postJson('/api/register', dadosValidos(['name' => "Ana\0Exemplo"]))->assertStatus(422);
+
+    expect($resposta->json('code'))->toBe('validation_failed')
+        ->and($resposta->json('errors'))->toHaveKey('name')
+        ->and(User::query()->count())->toBe(0);
+});

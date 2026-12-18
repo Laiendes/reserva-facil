@@ -33,4 +33,4 @@ Linha de base da fase (719 / 3051) reproduzida sem diferença; após a correçã
 (`composer show --direct`; o `composer.lock` não foi alterado nesta fase.)
 
 ## Observação
-Esta execução é **local** (Sail). A execução remota da CI **não foi realizada** (ver `ci.md`).
+Esta execução é **local** (Sail). A execução remota da CI **foi realizada depois, com sucesso** (2026-12-18, PR #1; ver `ci.md` §5); no momento desta rodada local ela ainda não havia ocorrido.

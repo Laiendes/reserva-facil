@@ -13,7 +13,7 @@ Evidências de execução: `final-run.md` (720 testes / 3055 asserções; Pint O
 | III — Integridade e segurança das reservas | VT | Exclusion Constraint + `FOR UPDATE` do espaço; `RestricaoDeExclusaoTest`; 115 rodadas de concorrência real sem sobreposição; sem segredos expostos (`final-audit.md`) |
 | IV — Convenções e contratos de API | VT | `FormatoDeErroTest`, `CoberturaOpenApiTest`; Enums com sufixo `Enum`; Form Requests e API Resources |
 | V — Testes e qualidade | VT | Pest em PostgreSQL isolado (`reserva_facil_test`, guarda em `TestCase`); Pint `--test` OK; descrições em português |
-| VI — Governança Spec First | Processo | Constituição, spec e plano preservados; tasks.md atualizado só após verificação; T155 e T159 registradas como parciais |
+| VI — Governança Spec First | Processo | Constituição, spec e plano preservados; tasks.md atualizado só após verificação; T155 registrada como parcial (aprovada com ressalva); T159 concluída após a execução remota da CI |
 
 ## 2. Histórias de usuário
 
@@ -63,11 +63,11 @@ Mapeamento RN→CA conforme tabela de `spec.md` "Regras de negócio" (RN-01…RN
 | SC-005 fluxo completo pelo Swagger | **INC / VM parcial** | Fluxo completo provado por HTTP real automatizado (17 chamadas, 0 falhas, `demo.md`) e por testes. Execução manual na UI foi **parcial** (T155, aprovada com ressalva); passos restantes dispensados pelo responsável e **não declarados como executados** |
 | SC-006 negações sem alterar dados | VT | CA-03.4, CA-06.7, CA-08.3, CA-09.4 |
 
-## 7. Itens não executados / incompletos
+## 7. Itens não executados / incompletos (e o que foi resolvido depois)
 
 | Item | Status |
 |---|---|
-| CI remota no GitHub Actions (T159) | **NE** — pipeline validado apenas localmente; sem push |
+| CI remota no GitHub Actions (T159) | **Executada com sucesso em 2026-12-18** (PR #1, commit `36f9bbd`, 720 testes / 3055 asserções; confirmada pelo responsável; ver `ci.md` §5). *Histórico: no momento da Fase 17 constava como NE.* |
 | Execução manual completa do Swagger UI (T155) | **INC** — aprovada com ressalva |
 | `actionlint` do workflow | **NE** — download da imagem de terceiros negado pelo ambiente |
 

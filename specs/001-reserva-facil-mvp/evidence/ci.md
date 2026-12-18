@@ -1,6 +1,11 @@
 # Evidência — Fase 16: pipeline de CI (T156–T159)
 
-## EXECUÇÃO REMOTA DA CI: **NÃO REALIZADA**
+## EXECUÇÃO REMOTA DA CI: **REALIZADA COM SUCESSO (2026-12-18, registrada após a Fase 17)**
+
+Execução remota confirmada pelo responsável (T159): repositório https://github.com/Laiendes/reserva-facil, Pull Request #1, evento `pull_request`, commit `36f9bbd`, status **succeeded**, PHP 8.5, PostgreSQL 17, Pint aprovado, OpenAPI gerado e validado, **720 testes / 3055 asserções**, testes em 41 s, job total 1 min 11 s, sem conflito com `main`. Evidência: https://github.com/Laiendes/reserva-facil/actions/runs/50366186300/job/155380823179?pr=1
+Origem do dado: informado e confirmado pelo responsável; não consultei o GitHub a partir desta sessão. Workflow, código e testes não foram alterados por este registro.
+
+> **Registro histórico (Fase 16), preservado abaixo:** à época, o workflow **nunca havia sido executado no GitHub Actions** e apenas a validação de sintaxe e a reprodução local existiam. Esse texto descreve o estado da Fase 16 e foi superado pela execução remota acima.
 
 O workflow **nunca foi executado no GitHub Actions**. Nada foi publicado nem enviado (sem commit e sem push desta fase). **Não se declara que a CI remota passou**: o que consta abaixo é validação de sintaxe e uma **reprodução local** dos mesmos passos. A T159 permanece condicionada à autorização expressa do responsável para publicar (seção 5).
 
@@ -77,4 +82,6 @@ Guardas de isolamento preservadas: o banco foi `reserva_facil_test` (a guarda do
 
 ## 5. T159 — execução remota
 
-**Não realizada.** Não houve publicação, push nem execução no GitHub. Pendente, sob autorização expressa do responsável: publicar a branch (sem push automático), observar uma execução real do workflow e registrar aqui o resultado verdadeiro, qualquer que seja. Até lá, a CI remota consta como **não realizada** e **não** pode ser declarada aprovada.
+**Concluída em 2026-12-18 (após o Checkpoint 17), por autorização expressa do responsável.** Resultado real (confirmado pelo responsável): PR #1 em https://github.com/Laiendes/reserva-facil, evento `pull_request`, commit `36f9bbd`, **succeeded**; PHP 8.5; PostgreSQL 17; Pint aprovado; OpenAPI gerado e validado; **720 testes aprovados, 3055 asserções** (41 s); job total 1 min 11 s; sem conflito com `main`. Link da execução: https://github.com/Laiendes/reserva-facil/actions/runs/50366186300/job/155380823179?pr=1
+
+*Registro histórico da Fase 16 (superado):* "Não realizada. Não houve publicação, push nem execução no GitHub." — a CI remota constava como não realizada até esta execução.

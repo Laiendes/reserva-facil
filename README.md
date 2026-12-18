@@ -8,7 +8,7 @@ Pessoas encontram horários disponíveis, reservam e cancelam as próprias reser
 
 Implementação concluída no escopo do MVP (9 histórias de usuário, 42 critérios de aceite, 14 regras de negócio, 14 operações de negócio), sujeita à revisão final do responsável. Resultados reais da última validação (2026-12-18, Sail): **720 testes aprovados (3055 asserções)**, Pint aprovado, documentação OpenAPI gerada com as 14 operações. Detalhes e ressalvas em [`specs/001-reserva-facil-mvp/evidence/`](specs/001-reserva-facil-mvp/evidence/) (em especial `final-run.md`, `conformance-report.md` e `final-checklist.md`).
 
-**Ressalvas importantes:** a **CI no GitHub Actions está configurada e foi validada apenas localmente; sua execução remota não foi realizada**. A verificação interativa da Swagger UI foi feita parcialmente pelo responsável (aprovação com ressalva); o fluxo completo foi comprovado por chamadas HTTP automatizadas.
+**Ressalvas importantes:** a **CI no GitHub Actions foi executada remotamente com sucesso em 2026-12-18** (PR #1, commit `36f9bbd`, PHP 8.5, PostgreSQL 17, 720 testes / 3055 asserções; ver `evidence/ci.md`). A verificação interativa da Swagger UI foi feita parcialmente pelo responsável (aprovação com ressalva); o fluxo completo foi comprovado por chamadas HTTP automatizadas.
 
 ## Stack (versões efetivamente instaladas)
 

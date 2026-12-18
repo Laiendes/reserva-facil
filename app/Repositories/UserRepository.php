@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class UserRepository
 {
@@ -46,5 +47,30 @@ class UserRepository
         }
 
         return $user;
+    }
+
+    public function findByEmail(string $email): ?User
+    {
+        return User::query()->where('email', mb_strtolower($email))->first();
+    }
+
+    /**
+     * Issues a personal access token (no expiration) and returns the plain-text value, shown only once.
+     */
+    public function issueToken(User $user, string $name): string
+    {
+        return $user->createToken($name)->plainTextToken;
+    }
+
+    /**
+     * Revokes only the token used by the current request; the user's other tokens stay valid.
+     */
+    public function revokeCurrentToken(User $user): void
+    {
+        $token = $user->currentAccessToken();
+
+        if ($token instanceof PersonalAccessToken) {
+            $token->delete();
+        }
     }
 }

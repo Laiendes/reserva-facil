@@ -17,13 +17,16 @@ use Illuminate\Support\Facades\Route;
 
 // Public routes (no authentication).
 Route::group([], function (): void {
-    // register and login are the only public business operations (login is added by US-02).
+    // register and login are the only public business operations .
     Route::post('register', [AuthController::class, 'register']);
+    Route::post('login', [AuthController::class, 'login'])->middleware('throttle:login');
 });
 
 // Authenticated routes (Sanctum bearer token).
 Route::middleware('auth:sanctum')->group(function (): void {
-    // logout, spaces (read), availability, reservations ... added by the user stories.
+    Route::get('me', [AuthController::class, 'me']);
+    Route::post('logout', [AuthController::class, 'logout']);
+    // spaces (read), availability, reservations ... added by the user stories.
 
     // Administrator-only routes.
     Route::middleware('admin')->group(function (): void {

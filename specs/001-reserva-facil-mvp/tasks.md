@@ -141,17 +141,17 @@ description: "Lista de tarefas de implementação — ReservaFácil MVP"
 **Propósito**: **Objetivo**: login, identificação e logout com Bearer token. **Teste independente**: login válido autentica em `/me`; logout invalida só o token usado. **Critérios**: CA-02.1 a CA-02.4 (CA-02.5 cobre todas as rotas e é verificado na Fase 13); RN-01. **Depende de**: Fase 4 (`UserRepository`, `AuthController`).
 
 
-- [ ] T052 [P] [US2] Testes Feature em português: CA-02.1 login correto devolve token que autentica em `/me`; CA-02.2 senha incorreta e e-mail inexistente → mesma 401 e mesma mensagem; excesso de tentativas → 429. Arquivo: `tests/Feature/Auth/LoginTest.php`. Aceite: CA-02.1, CA-02.2.
-- [ ] T053 [P] [US2] Testes Feature em português: CA-02.3 `/me` devolve apenas dados não sensíveis. Arquivo: `tests/Feature/Auth/IdentificacaoTest.php`. Aceite: CA-02.3.
-- [ ] T054 [P] [US2] Testes Feature em português: CA-02.4 logout → 204; o mesmo token passa a 401; outro token do mesmo usuário continua válido. Arquivo: `tests/Feature/Auth/LogoutTest.php`. Aceite: CA-02.4.
-- [ ] T055 [P] [US2] Criar `LoginRequest` (`email`, `password` obrigatórios). Arquivo: `app/Http/Requests/LoginRequest.php`. Aceite: CA-02.1.
-- [ ] T056 [US2] Estender `UserRepository` com `findByEmail`, `issueToken(User, string $name): string` e `revokeCurrentToken(User): void` (**emissão/revogação de tokens são persistência acionada pela aplicação e ficam no Repository**; a resolução do token pelo guard é do framework). Arquivo: `app/Repositories/UserRepository.php`. Aceite: CA-02.1, CA-02.4.
-- [ ] T057 [US2] Criar `AuthService` (`login`: valida credencial e pede o token ao Repository, falha genérica sem revelar existência da conta; `logout`: pede a revogação ao Repository) — sem `createToken`/`currentAccessToken()` no Service. Arquivo: `app/Services/AuthService.php`. Aceite: CA-02.1, CA-02.2, CA-02.4.
-- [ ] T058 [P] [US2] Criar a exceção de domínio `InvalidCredentialsException` (401, `code=invalid_credentials`, mensagem genérica). Arquivo: `app/Exceptions/Domain/InvalidCredentialsException.php`. Aceite: CA-02.2.
-- [ ] T059 [P] [US2] Criar `LoginResource` (`token`, `token_type=Bearer`, `user`). Arquivo: `app/Http/Resources/LoginResource.php`. Aceite: CA-02.1.
-- [ ] T060 [US2] Registrar o limitador `login` (5 tentativas/min por e-mail+IP, 429 com `code=too_many_attempts`). Arquivo: `app/Providers/AppServiceProvider.php`. Aceite: CA-02.2.
-- [ ] T061 [US2] Estender `AuthController` com `login`, `me`, `logout` (finos) e as rotas registradas `POST login` (`throttle:login`), `GET me`, `POST logout` (`auth:sanctum`) — URLs finais `POST /api/login`, `GET /api/me`, `POST /api/logout`. Arquivos: `app/Http/Controllers/Api/AuthController.php`, `routes/api.php`. Aceite: CA-02.1–CA-02.4.
-- [ ] T062 [US2] Executar os testes da US-02 e `sail pint --test`; registrar em `specs/001-reserva-facil-mvp/evidence/us2.md`.
+- [X] T052 [P] [US2] Testes Feature em português: CA-02.1 login correto devolve token que autentica em `/me`; CA-02.2 senha incorreta e e-mail inexistente → mesma 401 e mesma mensagem; excesso de tentativas → 429. Arquivo: `tests/Feature/Auth/LoginTest.php`. Aceite: CA-02.1, CA-02.2.
+- [X] T053 [P] [US2] Testes Feature em português: CA-02.3 `/me` devolve apenas dados não sensíveis. Arquivo: `tests/Feature/Auth/IdentificacaoTest.php`. Aceite: CA-02.3.
+- [X] T054 [P] [US2] Testes Feature em português: CA-02.4 logout → 204; o mesmo token passa a 401; outro token do mesmo usuário continua válido. Arquivo: `tests/Feature/Auth/LogoutTest.php`. Aceite: CA-02.4.
+- [X] T055 [P] [US2] Criar `LoginRequest` (`email`, `password` obrigatórios). Arquivo: `app/Http/Requests/LoginRequest.php`. Aceite: CA-02.1.
+- [X] T056 [US2] Estender `UserRepository` com `findByEmail`, `issueToken(User, string $name): string` e `revokeCurrentToken(User): void` (**emissão/revogação de tokens são persistência acionada pela aplicação e ficam no Repository**; a resolução do token pelo guard é do framework). Arquivo: `app/Repositories/UserRepository.php`. Aceite: CA-02.1, CA-02.4.
+- [X] T057 [US2] Criar `AuthService` (`login`: valida credencial e pede o token ao Repository, falha genérica sem revelar existência da conta; `logout`: pede a revogação ao Repository) — sem `createToken`/`currentAccessToken()` no Service. Arquivo: `app/Services/AuthService.php`. Aceite: CA-02.1, CA-02.2, CA-02.4.
+- [X] T058 [P] [US2] Criar a exceção de domínio `InvalidCredentialsException` (401, `code=invalid_credentials`, mensagem genérica). Arquivo: `app/Exceptions/Domain/InvalidCredentialsException.php`. Aceite: CA-02.2.
+- [X] T059 [P] [US2] Criar `LoginResource` (`token`, `token_type=Bearer`, `user`). Arquivo: `app/Http/Resources/LoginResource.php`. Aceite: CA-02.1.
+- [X] T060 [US2] Registrar o limitador `login` (5 tentativas/min por e-mail+IP, 429 com `code=too_many_attempts`). Arquivo: `app/Providers/AppServiceProvider.php`. Aceite: CA-02.2.
+- [X] T061 [US2] Estender `AuthController` com `login`, `me`, `logout` (finos) e as rotas registradas `POST login` (`throttle:login`), `GET me`, `POST logout` (`auth:sanctum`) — URLs finais `POST /api/login`, `GET /api/me`, `POST /api/logout`. Arquivos: `app/Http/Controllers/Api/AuthController.php`, `routes/api.php`. Aceite: CA-02.1–CA-02.4.
+- [X] T062 [US2] Executar os testes da US-02 e `sail pint --test`; registrar em `specs/001-reserva-facil-mvp/evidence/us2.md`.
 
 **Checkpoint 5 (revisão humana obrigatória)**: US-02 verificada (CA-02.1–02.4 verdes; token emitido/revogado somente pelo Repository). **Obrigatório: a Fase 6 só começa com a autorização expressa de Laiendes Santana.**
 

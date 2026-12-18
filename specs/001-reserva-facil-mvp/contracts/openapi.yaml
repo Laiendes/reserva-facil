@@ -271,7 +271,7 @@ paths:
         - { name: status, in: query, schema: { type: string, enum: [confirmed, cancelled] } }
       responses:
         '200':
-          description: Reservas (inclui canceladas e de espaços inativos), com responsável identificado (CA-09.1 a CA-09.3)
+          description: Reservas (inclui canceladas e de espaços inativos), com responsável identificado (CA-09.1 a CA-09.3), ordenadas por início decrescente (`starts_at DESC`) com desempate por `id DESC`
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AdminReservationPage' }

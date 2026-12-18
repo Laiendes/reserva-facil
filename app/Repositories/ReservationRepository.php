@@ -147,6 +147,29 @@ class ReservationRepository
         });
     }
 
+    /**
+     * Administrative list: every reservation (any owner, status or space state) that matches the filters,
+     * combined with AND. The period is the half-open UTC interval [from, to) and matches reservations that
+     * intersect it (`starts_at < to AND ends_at > from`). Newest start first, ties by id descending.
+     * The space and the responsible user are eager-loaded here, so serialization never queries.
+     *
+     * @param  array{space_id?: int, status?: string, from?: CarbonInterface, to?: CarbonInterface}  $filters
+     * @return LengthAwarePaginator<int, Reservation>
+     */
+    public function paginateAdmin(array $filters, int $page, int $perPage): LengthAwarePaginator
+    {
+        return Reservation::query()
+            ->with(['space', 'user:id,name,email'])
+            ->when(isset($filters['space_id']), fn ($query) => $query->where('space_id', $filters['space_id']))
+            ->when(isset($filters['status']), fn ($query) => $query->where('status', $filters['status']))
+            ->when(isset($filters['from'], $filters['to']), fn ($query) => $query
+                ->where('starts_at', '<', $this->instant($filters['to']))
+                ->where('ends_at', '>', $this->instant($filters['from'])))
+            ->orderByDesc('starts_at')
+            ->orderByDesc('id')
+            ->paginate($perPage, ['*'], 'page', $page);
+    }
+
     public function findWithSpace(int $id): ?Reservation
     {
         return Reservation::query()->with('space')->find($id);

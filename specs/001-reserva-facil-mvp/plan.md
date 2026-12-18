@@ -193,6 +193,7 @@ Decisões técnicas que interpretam a spec, **aprovadas por Laiendes Santana** (
 8. **Tabelas padrão removidas** do esqueleto (`jobs`, `failed_jobs`, `sessions`, `password_reset_tokens`; e-mail verificado/remember_token), por estarem fora do escopo. [R8]
 9. **Endpoints do README mantidos sem alterações** (nenhum ajuste foi necessário).
 10. **Limite técnico de `page`**: máximo 2147483647 (aprovado no Checkpoint 10), evitando estouro do `OFFSET` (500); acima disso, 422. [R7/contrato]
+11. **Ordenação da listagem administrativa** (`GET /api/admin/reservations`): `starts_at DESC, id DESC` (aprovada no Checkpoint 12), a mesma da listagem pessoal. [R7/contrato]
 
 ## Project Structure
 

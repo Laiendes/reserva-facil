@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AdminReservationController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\AvailabilityController;
 use App\Http\Controllers\Api\ReservationController;
@@ -43,6 +44,6 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('spaces', [SpaceController::class, 'store']);
         // Numeric segment only; the bigint range is validated by RouteId before the int conversion (404 otherwise).
         Route::patch('spaces/{space}', [SpaceController::class, 'update'])->whereNumber('space');
-        // admin reservations ... added by the user stories.
+        Route::get('admin/reservations', [AdminReservationController::class, 'index']);
     });
 });

@@ -135,6 +135,7 @@ Nenhuma pendência `NEEDS CLARIFICATION` restou no Technical Context: as ambigui
 - Reserva de outra pessoa em `GET /api/reservations/{id}` → **403** (constituição IV: "403 proprietário proibido"). Inexistente → 404.
 - Cancelamento de reserva alheia → **403**; já cancelada/iniciada/passada → **409** `reservation_not_cancellable`.
 - Horário que deixaria reserva fora do funcionamento (CA-03.6) → **409** `space_hours_conflict`.
+- Listagem administrativa de reservas (`GET /api/admin/reservations`): ordenação **`starts_at DESC, id DESC`** (aprovada no Checkpoint 12), a mesma da listagem pessoal.
 - Paginação (`page`): **máximo 2147483647** (aprovado no Checkpoint 10), proteção técnica contra valores excessivos que estourariam o `OFFSET` do PostgreSQL (500); acima disso → **422** no campo `page`. Não altera requisito funcional.
 
 ---

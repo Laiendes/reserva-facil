@@ -88,6 +88,25 @@ class ReservationService
         return $this->reservationRepository->cancelIfEligible($reservationId) ?? throw new ReservationNotCancellableException;
     }
 
+    /**
+     * Administrative list (route restricted to administrators by middleware). The local-calendar period,
+     * inclusive on both days, becomes the half-open UTC interval [start of `from`, start of the day after `to`).
+     *
+     * @param  array{space_id?: int, status?: string, from?: string, to?: string}  $filters  `from` and `to` are Y-m-d local days
+     * @return LengthAwarePaginator<int, Reservation>
+     */
+    public function adminList(array $filters, int $page, int $perPage): LengthAwarePaginator
+    {
+        $criteria = array_intersect_key($filters, ['space_id' => true, 'status' => true]);
+
+        if (isset($filters['from'], $filters['to'])) {
+            $criteria['from'] = $this->businessClock->dayBounds($filters['from'])[0];
+            $criteria['to'] = $this->businessClock->dayBounds($filters['to'])[1];
+        }
+
+        return $this->reservationRepository->paginateAdmin($criteria, $page, $perPage);
+    }
+
     private function assertRules(?Space $space, Carbon $startsAt, Carbon $endsAt): void
     {
         if ($space === null) {

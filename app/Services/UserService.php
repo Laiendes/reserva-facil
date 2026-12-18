@@ -24,4 +24,18 @@ class UserService
             'password' => Hash::make($data['password']),
         ]);
     }
+
+    /**
+     * Provisions an administrator (local command only; never reachable over HTTP).
+     *
+     * @param  array{name: string, email: string, password: string}  $data
+     */
+    public function createAdmin(array $data): User
+    {
+        return $this->userRepository->createAdmin([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'password' => Hash::make($data['password']),
+        ]);
+    }
 }

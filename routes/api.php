@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\SpaceController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -30,6 +31,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
     // Administrator-only routes.
     Route::middleware('admin')->group(function (): void {
-        // spaces (write), admin reservations ... added by the user stories.
+        Route::post('spaces', [SpaceController::class, 'store']);
+        // Numeric segment only; the bigint range is validated by RouteId before the int conversion (404 otherwise).
+        Route::patch('spaces/{space}', [SpaceController::class, 'update'])->whereNumber('space');
+        // admin reservations ... added by the user stories.
     });
 });

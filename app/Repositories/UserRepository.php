@@ -21,18 +21,37 @@ class UserRepository
 
     /**
      * Creates a common account. The role is fixed here, never taken from the input.
-     * A unique-index violation (concurrent sign-ups) is translated to the same 422 as the rule.
      *
      * @param  array{name: string, email: string, password: string}  $attributes
      */
     public function create(array $attributes): User
+    {
+        return $this->persist($attributes, UserRoleEnum::User);
+    }
+
+    /**
+     * Creates an administrator. Only the local provisioning command reaches this (never HTTP).
+     *
+     * @param  array{name: string, email: string, password: string}  $attributes
+     */
+    public function createAdmin(array $attributes): User
+    {
+        return $this->persist($attributes, UserRoleEnum::Admin);
+    }
+
+    /**
+     * A unique-index violation (concurrent sign-ups) is translated to the same 422 as the rule.
+     *
+     * @param  array{name: string, email: string, password: string}  $attributes
+     */
+    private function persist(array $attributes, UserRoleEnum $role): User
     {
         $user = new User([
             'name' => $attributes['name'],
             'email' => mb_strtolower($attributes['email']),
             'password' => $attributes['password'],
         ]);
-        $user->role = UserRoleEnum::User;
+        $user->role = $role;
 
         try {
             // Own (nested: savepoint) transaction: in PostgreSQL a unique violation aborts the enclosing transaction.

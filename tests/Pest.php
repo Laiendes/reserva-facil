@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -60,4 +61,33 @@ function chamarComToken(TestCase $teste, string $metodo, string $uri, ?string $t
     }
 
     return $teste->json($metodo, $uri);
+}
+
+/** Cria um administrador e devolve um token real emitido pelo login. */
+function tokenDeAdmin(TestCase $teste, string $email = 'admin@example.test'): string
+{
+    User::factory()->admin()->create(['email' => $email]);
+
+    return emitirToken($teste, $email);
+}
+
+/** Cria um usuário comum e devolve um token real emitido pelo login. */
+function tokenDeUsuario(TestCase $teste, string $email = 'ana@example.test'): string
+{
+    User::factory()->create(['email' => $email]);
+
+    return emitirToken($teste, $email);
+}
+
+/** Requisição JSON com corpo, autenticada por token real (ou sem token, se for null). */
+function enviarComToken(TestCase $teste, string $metodo, string $uri, ?string $token, array $corpo = []): TestResponse
+{
+    app('auth')->forgetGuards();
+    $teste->flushHeaders();
+
+    if ($token !== null) {
+        $teste->withHeader('Authorization', 'Bearer '.$token);
+    }
+
+    return $teste->json($metodo, $uri, $corpo);
 }

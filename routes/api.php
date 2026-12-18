@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\ReservationController;
 use App\Http\Controllers\Api\SpaceController;
 use Illuminate\Support\Facades\Route;
 
@@ -27,7 +28,8 @@ Route::group([], function (): void {
 Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('me', [AuthController::class, 'me']);
     Route::post('logout', [AuthController::class, 'logout']);
-    // spaces (read), availability, reservations ... added by the user stories.
+    Route::post('reservations', [ReservationController::class, 'store']);
+    // spaces (read), availability, reservations (read/cancel) ... added by the user stories.
 
     // Administrator-only routes.
     Route::middleware('admin')->group(function (): void {

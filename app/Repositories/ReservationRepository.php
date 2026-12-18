@@ -3,11 +3,88 @@
 namespace App\Repositories;
 
 use App\Enums\ReservationStatusEnum;
+use App\Exceptions\Domain\ReservationConflictException;
 use App\Models\Reservation;
+use App\Models\Space;
 use Carbon\CarbonInterface;
+use Closure;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+use LogicException;
 
 class ReservationRepository
 {
+    private const OVERLAP_CONSTRAINT = 'reservations_no_overlap_exclude';
+
+    private const EXCLUSION_VIOLATION = '23P01';
+
+    /**
+     * Creates a confirmed reservation atomically (research R2, same lock as SpaceRepository::updateUnderLock):
+     * transaction -> `SELECT ... FOR UPDATE` on the space row -> the Service's guard (business rules,
+     * re-evaluated under the lock; it receives null when the space does not exist and decides what
+     * to throw) -> overlap query on [start, end) -> INSERT -> commit (any exception rolls back).
+     * The PostgreSQL exclusion constraint is the second line of defense: its violation (SQLSTATE 23P01
+     * of reservations_no_overlap_exclude) becomes the same conflict; any other database error propagates.
+     *
+     * @param  array{user_id: int, starts_at: CarbonInterface, ends_at: CarbonInterface}  $attributes
+     * @param  Closure(?Space): void  $guard
+     */
+    public function createConfirmedUnderSpaceLock(int $spaceId, array $attributes, Closure $guard): Reservation
+    {
+        return DB::transaction(function () use ($spaceId, $attributes, $guard): Reservation {
+            $space = Space::query()->whereKey($spaceId)->lockForUpdate()->first();
+
+            $guard($space);
+
+            if ($space === null) {
+                throw new LogicException('The guard must reject a reservation for a missing space.');
+            }
+
+            if ($this->existsConfirmedOverlap($spaceId, $attributes['starts_at'], $attributes['ends_at'])) {
+                throw new ReservationConflictException;
+            }
+
+            try {
+                // Nested transaction = savepoint: a database error must not poison the outer transaction.
+                $reservation = DB::transaction(fn (): Reservation => Reservation::query()->create([
+                    'space_id' => $spaceId,
+                    'user_id' => $attributes['user_id'],
+                    'starts_at' => $attributes['starts_at'],
+                    'ends_at' => $attributes['ends_at'],
+                    'status' => ReservationStatusEnum::Confirmed,
+                ]));
+            } catch (QueryException $exception) {
+                if ($this->isOverlapViolation($exception)) {
+                    throw new ReservationConflictException;
+                }
+
+                throw $exception;
+            }
+
+            return $reservation->setRelation('space', $space);
+        });
+    }
+
+    /**
+     * Is there a confirmed reservation of the space overlapping [start, end)? Adjacent intervals
+     * (end == other start) and cancelled reservations do not overlap.
+     */
+    public function existsConfirmedOverlap(int $spaceId, CarbonInterface $startsAt, CarbonInterface $endsAt): bool
+    {
+        return Reservation::query()
+            ->where('space_id', $spaceId)
+            ->where('status', ReservationStatusEnum::Confirmed->value)
+            ->where('starts_at', '<', $this->instant($endsAt))
+            ->where('ends_at', '>', $this->instant($startsAt))
+            ->exists();
+    }
+
+    private function isOverlapViolation(QueryException $exception): bool
+    {
+        return $exception->getPrevious()?->getCode() === self::EXCLUSION_VIOLATION
+            && str_contains($exception->getMessage(), self::OVERLAP_CONSTRAINT);
+    }
+
     /**
      * Is there a confirmed reservation of the space that has not ended yet (future or ongoing) and
      * that would fall outside the given opening hours? Hours are local times of day (America/Fortaleza),

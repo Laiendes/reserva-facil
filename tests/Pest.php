@@ -1,6 +1,9 @@
 <?php
 
+use App\Models\Reservation;
+use App\Models\Space;
 use App\Models\User;
+use App\Support\BusinessClock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -90,4 +93,30 @@ function enviarComToken(TestCase $teste, string $metodo, string $uri, ?string $t
     }
 
     return $teste->json($metodo, $uri, $corpo);
+}
+
+/** Corpo de criação de reserva no dia local informado, com offset explícito -03:00. */
+function corpoDeReserva(Space $espaco, string $inicio, string $fim, string $dia = '2027-01-20'): array
+{
+    return [
+        'space_id' => $espaco->id,
+        'starts_at' => "{$dia}T{$inicio}:00-03:00",
+        'ends_at' => "{$dia}T{$fim}:00-03:00",
+    ];
+}
+
+/** Cria, por factory, uma reserva do espaço no dia local e horário local informados. */
+function reservaExistente(Space $espaco, string $inicio, string $fim, string $dia = '2027-01-20', bool $cancelada = false, ?User $usuario = null): Reservation
+{
+    $relogio = new BusinessClock;
+    $fabrica = Reservation::factory()->for($espaco)->state([
+        'starts_at' => $relogio->atLocal($dia, $inicio),
+        'ends_at' => $relogio->atLocal($dia, $fim),
+    ]);
+
+    if ($usuario !== null) {
+        $fabrica = $fabrica->for($usuario);
+    }
+
+    return ($cancelada ? $fabrica->cancelled() : $fabrica)->create();
 }

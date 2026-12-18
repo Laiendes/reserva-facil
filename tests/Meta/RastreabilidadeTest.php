@@ -5,13 +5,9 @@
 | da especificação aprovada aparece em teste, e nenhum teste cita um identificador que a especificação não define.
 |
 | ATENÇÃO: a presença de um ID é um indício de cobertura, não a prova do comportamento. A prova está no corpo dos
-| testes, resumida em evidence/test-coverage-check.md. Os critérios que dependem de fases posteriores ficam
-| declarados abaixo, e o teste exige que continuem ausentes até a fase correspondente: assim, nenhum deles pode
-| ser contado como coberto antes da hora, e a lista precisa ser atualizada quando a Fase 14 for executada.
+| testes, resumida em evidence/test-coverage-check.md. Desde a Fase 14 (testes de concorrência real) não há mais
+| exceções: os 42 critérios de aceite e as 14 regras de negócio devem aparecer em título ou grupo de teste.
 */
-
-/** Critérios cuja comprovação definitiva depende dos testes de concorrência real da Fase 14 (T134 em diante). */
-const CRITERIOS_AGUARDANDO_FASE_14 = ['CA-06.6'];
 
 function raizDoProjeto(): string
 {
@@ -132,20 +128,20 @@ it('a especificação funcional (spec.md) define os mesmos identificadores que a
         ->and($funcional['rn'])->toEqualCanonicalizing($origem['rn']);
 });
 
-it('cada um dos 42 critérios de aceite aparece em ao menos um teste, exceto os que aguardam a Fase 14 (SC-002)', function () {
+it('cada um dos 42 critérios de aceite aparece em ao menos um teste (SC-002)', function () {
     $definidos = identificadoresDefinidos('docs/sdd/SPECIFICATION.md')['ca'];
     $citados = array_keys(idsCitadosNosTestes()['texto']);
 
     $ausentes = array_values(array_diff($definidos, $citados));
 
-    expect($ausentes)->toBe(CRITERIOS_AGUARDANDO_FASE_14);
+    expect($ausentes)->toBe([]);
 });
 
-it('cada critério coberto aparece no título de um teste ou em um grupo, e não apenas em comentário (SC-002)', function () {
+it('cada um dos 42 critérios aparece no título de um teste ou em um grupo, e não apenas em comentário (SC-002)', function () {
     $definidos = identificadoresDefinidos('docs/sdd/SPECIFICATION.md')['ca'];
     $nosTitulos = array_keys(idsCitadosNosTestes()['titulos']);
 
-    $soEmComentario = array_values(array_diff(array_diff($definidos, CRITERIOS_AGUARDANDO_FASE_14), $nosTitulos));
+    $soEmComentario = array_values(array_diff($definidos, $nosTitulos));
 
     expect($soEmComentario)->toBe([]);
 });
@@ -155,12 +151,6 @@ it('cada uma das 14 regras de negócio aparece no título de um teste ou em um g
     $nosTitulos = array_keys(idsCitadosNosTestes()['titulos']);
 
     expect(array_values(array_diff($definidos, $nosTitulos)))->toBe([]);
-});
-
-it('os critérios que aguardam a Fase 14 continuam sem citação em testes: a lista deve ser atualizada quando eles existirem (SC-001)', function () {
-    $citados = array_keys(idsCitadosNosTestes()['texto']);
-
-    expect(array_values(array_intersect(CRITERIOS_AGUARDANDO_FASE_14, $citados)))->toBe([]);
 });
 
 it('nenhum teste cita um CA ou RN que a especificação não define, impedindo testes fora do escopo (SC-002)', function () {

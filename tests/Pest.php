@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Support\BusinessClock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
+use Tests\Concurrency\Support\ConcurrentRunner;
 use Tests\TestCase;
 
 /*
@@ -31,6 +32,14 @@ foreach (glob(__DIR__.'/Feature/*', GLOB_ONLYDIR) as $diretorio) {
 
     $suite->in($diretorio);
 }
+
+// Concorrência real (grupo "concurrency"): SEM RefreshDatabase nem transação envolvente, pois os processos filhos
+// precisam enxergar dados commitados. A guarda do banco roda no TestCase e de novo antes de cada truncation.
+pest()->extend(TestCase::class)
+    ->group('concurrency')
+    ->beforeEach(fn () => ConcurrentRunner::preparar())
+    ->afterEach(fn () => ConcurrentRunner::limpar())
+    ->in('Concurrency');
 
 /*
 |--------------------------------------------------------------------------

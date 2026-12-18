@@ -116,6 +116,37 @@ class ReservationRepository
             ->paginate($perPage, ['*'], 'page', $page);
     }
 
+    /**
+     * Cancels a reservation atomically (research R14), or returns null when it is not eligible.
+     * Transaction -> `SELECT ... FOR UPDATE` of the reservation row -> ONE read of the database clock, only
+     * after the lock (`ref`) -> conditional UPDATE using that same `ref` in the condition and in
+     * `cancelled_at`/`updated_at`. The transaction-start clock is deliberately never used. Eligible means
+     * status confirmed and starts_at strictly after `ref`. The instant travels as UTC text with
+     * microseconds and offset (Query Builder bindings do not use the Model's date format).
+     */
+    public function cancelIfEligible(int $reservationId): ?Reservation
+    {
+        return DB::transaction(function () use ($reservationId): ?Reservation {
+            if (Reservation::query()->whereKey($reservationId)->lockForUpdate()->value('id') === null) {
+                return null;
+            }
+
+            $reference = DB::selectOne("select to_char(clock_timestamp() at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.US') || '+00:00' as ref")->ref;
+
+            $affected = Reservation::query()
+                ->whereKey($reservationId)
+                ->where('status', ReservationStatusEnum::Confirmed->value)
+                ->where('starts_at', '>', $reference)
+                ->update([
+                    'status' => ReservationStatusEnum::Cancelled->value,
+                    'cancelled_at' => $reference,
+                    'updated_at' => $reference,
+                ]);
+
+            return $affected === 0 ? null : $this->findWithSpace($reservationId);
+        });
+    }
+
     public function findWithSpace(int $id): ?Reservation
     {
         return Reservation::query()->with('space')->find($id);

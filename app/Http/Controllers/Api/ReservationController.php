@@ -29,6 +29,13 @@ class ReservationController extends Controller
         return ReservationResource::make($this->reservationService->showMine($request->user(), $id));
     }
 
+    public function cancel(Request $request, string $reservation): ReservationResource
+    {
+        $id = RouteId::parse($reservation) ?? throw new ReservationNotFoundException;
+
+        return ReservationResource::make($this->reservationService->cancel($request->user(), $id));
+    }
+
     public function store(StoreReservationRequest $request): JsonResponse
     {
         $reservation = $this->reservationService->create($request->user(), $request->validated());

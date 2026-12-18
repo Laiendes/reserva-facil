@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Enums\ReservationStatusEnum;
 use App\Exceptions\Domain\ReservationForbiddenException;
+use App\Exceptions\Domain\ReservationNotCancellableException;
 use App\Exceptions\Domain\ReservationNotFoundException;
 use App\Exceptions\Domain\SpaceInactiveException;
 use App\Models\Reservation;
@@ -67,6 +69,23 @@ class ReservationService
         }
 
         return $reservation;
+    }
+
+    /**
+     * Cancels the actor's own reservation (R14). Missing: 404. Someone else's, administrators included: 403
+     * (RN-08). The pre-check uses the business clock to classify the rejection (already cancelled, started
+     * or past: 409; `starts_at` must be strictly after now). The definitive guarantee is the Repository's
+     * conditional update with the database clock; an empty result there is the same 409 (RN-14).
+     */
+    public function cancel(User $actor, int $reservationId): Reservation
+    {
+        $reservation = $this->showMine($actor, $reservationId);
+
+        if ($reservation->status !== ReservationStatusEnum::Confirmed || ! $reservation->starts_at->greaterThan($this->businessClock->now())) {
+            throw new ReservationNotCancellableException;
+        }
+
+        return $this->reservationRepository->cancelIfEligible($reservationId) ?? throw new ReservationNotCancellableException;
     }
 
     private function assertRules(?Space $space, Carbon $startsAt, Carbon $endsAt): void

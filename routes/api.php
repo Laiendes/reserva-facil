@@ -32,6 +32,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('reservations', [ReservationController::class, 'index']);
     Route::post('reservations', [ReservationController::class, 'store']);
     Route::get('reservations/{reservation}', [ReservationController::class, 'show'])->whereNumber('reservation');
+    Route::patch('reservations/{reservation}/cancel', [ReservationController::class, 'cancel'])->whereNumber('reservation');
     Route::get('spaces', [SpaceController::class, 'index']);
     Route::get('spaces/{space}', [SpaceController::class, 'show'])->whereNumber('space');
     Route::get('spaces/{space}/availability', [AvailabilityController::class, 'show'])->whereNumber('space');

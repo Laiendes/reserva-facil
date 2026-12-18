@@ -8,6 +8,7 @@ use App\Models\Reservation;
 use App\Models\Space;
 use Carbon\CarbonInterface;
 use Closure;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use LogicException;
@@ -77,6 +78,25 @@ class ReservationRepository
             ->where('starts_at', '<', $this->instant($endsAt))
             ->where('ends_at', '>', $this->instant($startsAt))
             ->exists();
+    }
+
+    /**
+     * Confirmed reservations of one space that intersect [windowStart, windowEnd), ordered by start.
+     * Only the time range is selected: no user data ever leaves this query (US-05).
+     *
+     * @return Collection<int, Reservation>
+     */
+    public function confirmedIntersecting(int $spaceId, CarbonInterface $windowStart, CarbonInterface $windowEnd): Collection
+    {
+        return Reservation::query()
+            ->select(['id', 'space_id', 'starts_at', 'ends_at', 'status'])
+            ->where('space_id', $spaceId)
+            ->where('status', ReservationStatusEnum::Confirmed->value)
+            ->where('starts_at', '<', $this->instant($windowEnd))
+            ->where('ends_at', '>', $this->instant($windowStart))
+            ->orderBy('starts_at')
+            ->orderBy('id')
+            ->get();
     }
 
     private function isOverlapViolation(QueryException $exception): bool

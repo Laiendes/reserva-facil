@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\AvailabilityController;
 use App\Http\Controllers\Api\ReservationController;
 use App\Http\Controllers\Api\SpaceController;
 use Illuminate\Support\Facades\Route;
@@ -31,7 +32,8 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::post('reservations', [ReservationController::class, 'store']);
     Route::get('spaces', [SpaceController::class, 'index']);
     Route::get('spaces/{space}', [SpaceController::class, 'show'])->whereNumber('space');
-    // availability, reservations (read/cancel) ... added by the user stories.
+    Route::get('spaces/{space}/availability', [AvailabilityController::class, 'show'])->whereNumber('space');
+    // reservations (read/cancel) ... added by the user stories.
 
     // Administrator-only routes.
     Route::middleware('admin')->group(function (): void {

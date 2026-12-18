@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Repositories;
+
+use App\Enums\UserRoleEnum;
+use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class UserRepository
+{
+    /** Real name of the unique constraint on users.email (see the users migration). */
+    private const EMAIL_UNIQUE_CONSTRAINT = 'users_email_unique';
+
+    public function emailExists(string $email): bool
+    {
+        return User::query()->where('email', mb_strtolower($email))->exists();
+    }
+
+    /**
+     * Creates a common account. The role is fixed here, never taken from the input.
+     * A unique-index violation (concurrent sign-ups) is translated to the same 422 as the rule.
+     *
+     * @param  array{name: string, email: string, password: string}  $attributes
+     */
+    public function create(array $attributes): User
+    {
+        $user = new User([
+            'name' => $attributes['name'],
+            'email' => mb_strtolower($attributes['email']),
+            'password' => $attributes['password'],
+        ]);
+        $user->role = UserRoleEnum::User;
+
+        try {
+            // Own (nested: savepoint) transaction: in PostgreSQL a unique violation aborts the enclosing transaction.
+            DB::transaction(fn () => $user->save());
+        } catch (UniqueConstraintViolationException $exception) {
+            // Only the e-mail unique index is a duplicate e-mail; any other violation propagates.
+            if (! str_contains($exception->getMessage(), self::EMAIL_UNIQUE_CONSTRAINT)) {
+                throw $exception;
+            }
+
+            throw ValidationException::withMessages(['email' => [__('validation.unique', ['attribute' => 'email'])]]);
+        }
+
+        return $user;
+    }
+}

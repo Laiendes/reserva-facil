@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AuthController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -16,7 +17,8 @@ use Illuminate\Support\Facades\Route;
 
 // Public routes (no authentication).
 Route::group([], function (): void {
-    // register and login (the only public business operations) are added by the user stories.
+    // register and login are the only public business operations (login is added by US-02).
+    Route::post('register', [AuthController::class, 'register']);
 });
 
 // Authenticated routes (Sanctum bearer token).

@@ -5,6 +5,7 @@ namespace App\Repositories;
 use App\Exceptions\Domain\SpaceNotFoundException;
 use App\Models\Space;
 use Closure;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 class SpaceRepository
@@ -22,6 +23,26 @@ class SpaceRepository
     public function findById(int $id): ?Space
     {
         return Space::query()->find($id);
+    }
+
+    /**
+     * Neutral query: every space, active or not, ordered by name. Who may see what is the Service's decision.
+     *
+     * @return Collection<int, Space>
+     */
+    public function listAll(): Collection
+    {
+        return Space::query()->orderBy('name')->orderBy('id')->get();
+    }
+
+    /**
+     * Neutral query: only active spaces, ordered by name.
+     *
+     * @return Collection<int, Space>
+     */
+    public function listActive(): Collection
+    {
+        return Space::query()->where('is_active', true)->orderBy('name')->orderBy('id')->get();
     }
 
     /**

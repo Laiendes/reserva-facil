@@ -10,10 +10,24 @@ use App\Http\Resources\SpaceResource;
 use App\Services\SpaceService;
 use App\Support\RouteId;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class SpaceController extends Controller
 {
     public function __construct(private readonly SpaceService $spaceService) {}
+
+    public function index(Request $request): AnonymousResourceCollection
+    {
+        return SpaceResource::collection($this->spaceService->list($request->user()));
+    }
+
+    public function show(Request $request, string $space): SpaceResource
+    {
+        $id = RouteId::parse($space) ?? throw new SpaceNotFoundException;
+
+        return SpaceResource::make($this->spaceService->show($request->user(), $id));
+    }
 
     public function store(StoreSpaceRequest $request): JsonResponse
     {

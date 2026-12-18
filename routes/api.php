@@ -29,7 +29,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('me', [AuthController::class, 'me']);
     Route::post('logout', [AuthController::class, 'logout']);
     Route::post('reservations', [ReservationController::class, 'store']);
-    // spaces (read), availability, reservations (read/cancel) ... added by the user stories.
+    Route::get('spaces', [SpaceController::class, 'index']);
+    Route::get('spaces/{space}', [SpaceController::class, 'show'])->whereNumber('space');
+    // availability, reservations (read/cancel) ... added by the user stories.
 
     // Administrator-only routes.
     Route::middleware('admin')->group(function (): void {

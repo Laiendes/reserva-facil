@@ -2,11 +2,15 @@
 
 namespace App\Services;
 
+use App\Enums\UserRoleEnum;
 use App\Exceptions\Domain\SpaceHoursConflictException;
+use App\Exceptions\Domain\SpaceNotFoundException;
 use App\Models\Space;
+use App\Models\User;
 use App\Repositories\ReservationRepository;
 use App\Repositories\SpaceRepository;
 use App\Support\BusinessClock;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
 
 class SpaceService
@@ -16,6 +20,32 @@ class SpaceService
         private readonly ReservationRepository $reservationRepository,
         private readonly BusinessClock $businessClock,
     ) {}
+
+    /**
+     * Visibility depends on the profile: administrators see every space, regular users only active ones (CA-04.1).
+     *
+     * @return Collection<int, Space>
+     */
+    public function list(User $actor): Collection
+    {
+        return $actor->role === UserRoleEnum::Admin
+            ? $this->spaceRepository->listAll()
+            : $this->spaceRepository->listActive();
+    }
+
+    /**
+     * A missing space, or an inactive one for a regular user, is the same 404 (CA-04.2, RN-12).
+     */
+    public function show(User $actor, int $spaceId): Space
+    {
+        $space = $this->spaceRepository->findById($spaceId);
+
+        if ($space === null || (! $space->is_active && $actor->role !== UserRoleEnum::Admin)) {
+            throw new SpaceNotFoundException;
+        }
+
+        return $space;
+    }
 
     /**
      * @param  array{name: string, description?: ?string, capacity: int, opening_time: string, closing_time: string}  $data

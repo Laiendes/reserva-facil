@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Exceptions\Domain\ReservationForbiddenException;
+use App\Exceptions\Domain\ReservationNotFoundException;
 use App\Exceptions\Domain\SpaceInactiveException;
 use App\Models\Reservation;
 use App\Models\Space;
@@ -9,6 +11,7 @@ use App\Models\User;
 use App\Repositories\ReservationRepository;
 use App\Rules\InstantWithOffsetRule;
 use App\Support\BusinessClock;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -40,6 +43,30 @@ class ReservationService
                 $this->assertRules($space, $startsAt, $endsAt);
             },
         );
+    }
+
+    /**
+     * The personal list: only the actor's own reservations, administrators included (CA-07.1).
+     *
+     * @return LengthAwarePaginator<int, Reservation>
+     */
+    public function listMine(User $actor, int $page, int $perPage): LengthAwarePaginator
+    {
+        return $this->reservationRepository->paginateByUser($actor->id, $page, $perPage);
+    }
+
+    /**
+     * Missing reservation: 404. Someone else's: 403, for every profile (CA-07.3, CA-07.4).
+     */
+    public function showMine(User $actor, int $reservationId): Reservation
+    {
+        $reservation = $this->reservationRepository->findWithSpace($reservationId) ?? throw new ReservationNotFoundException;
+
+        if ($reservation->user_id !== $actor->id) {
+            throw new ReservationForbiddenException;
+        }
+
+        return $reservation;
     }
 
     private function assertRules(?Space $space, Carbon $startsAt, Carbon $endsAt): void

@@ -29,7 +29,9 @@ Route::group([], function (): void {
 Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('me', [AuthController::class, 'me']);
     Route::post('logout', [AuthController::class, 'logout']);
+    Route::get('reservations', [ReservationController::class, 'index']);
     Route::post('reservations', [ReservationController::class, 'store']);
+    Route::get('reservations/{reservation}', [ReservationController::class, 'show'])->whereNumber('reservation');
     Route::get('spaces', [SpaceController::class, 'index']);
     Route::get('spaces/{space}', [SpaceController::class, 'show'])->whereNumber('space');
     Route::get('spaces/{space}/availability', [AvailabilityController::class, 'show'])->whereNumber('space');

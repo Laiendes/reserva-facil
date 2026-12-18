@@ -284,7 +284,7 @@ components:
   parameters:
     SpaceId: { name: space, in: path, required: true, schema: { type: integer, minimum: 1 } }
     ReservationId: { name: reservation, in: path, required: true, schema: { type: integer, minimum: 1 } }
-    Page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+    Page: { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 2147483647, default: 1 } }
     PerPage: { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 15 } }
   responses:
     Unauthenticated:

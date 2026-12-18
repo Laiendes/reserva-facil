@@ -88,7 +88,7 @@ Mantidos os 14 caminhos propostos no README (sem ajustes). Contrato completo em 
 | PATCH /api/reservations/{reservation}/cancel | autenticado (própria) | US-08 | 200 | 401, 403, 404, 409 |
 | GET /api/admin/reservations | admin | US-09 | 200 | 401, 403, 422 |
 
-Formato de erro: `{ "message", "code", "errors"? }` (R7). Paginação: `page`, `per_page` (padrão 15, máx. 100), resposta com `data` + `meta`.
+Formato de erro: `{ "message", "code", "errors"? }` (R7). Paginação: `page` (≥ 1, máx. 2147483647 — proteção técnica aprovada no Checkpoint 10; acima disso, 422), `per_page` (padrão 15, máx. 100), resposta com `data` + `meta`.
 
 ### Fluxos críticos (resumo)
 
@@ -192,6 +192,7 @@ Decisões técnicas que interpretam a spec, **aprovadas por Laiendes Santana** (
 7. **Listagem de espaços sem paginação** (a constituição exige paginação só para reservas). [R7/contrato]
 8. **Tabelas padrão removidas** do esqueleto (`jobs`, `failed_jobs`, `sessions`, `password_reset_tokens`; e-mail verificado/remember_token), por estarem fora do escopo. [R8]
 9. **Endpoints do README mantidos sem alterações** (nenhum ajuste foi necessário).
+10. **Limite técnico de `page`**: máximo 2147483647 (aprovado no Checkpoint 10), evitando estouro do `OFFSET` (500); acima disso, 422. [R7/contrato]
 
 ## Project Structure
 

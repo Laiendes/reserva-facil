@@ -10,6 +10,7 @@ use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 
@@ -97,6 +98,27 @@ class ReservationRepository
             ->orderBy('starts_at')
             ->orderBy('id')
             ->get();
+    }
+
+    /**
+     * One user's reservations (any status, past or future), newest start first, ties by id descending.
+     * The space is eager-loaded here so serialization never queries.
+     *
+     * @return LengthAwarePaginator<int, Reservation>
+     */
+    public function paginateByUser(int $userId, int $page, int $perPage): LengthAwarePaginator
+    {
+        return Reservation::query()
+            ->with('space')
+            ->where('user_id', $userId)
+            ->orderByDesc('starts_at')
+            ->orderByDesc('id')
+            ->paginate($perPage, ['*'], 'page', $page);
+    }
+
+    public function findWithSpace(int $id): ?Reservation
+    {
+        return Reservation::query()->with('space')->find($id);
     }
 
     private function isOverlapViolation(QueryException $exception): bool
